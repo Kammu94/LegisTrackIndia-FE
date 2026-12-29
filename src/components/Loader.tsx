@@ -9,7 +9,7 @@ const Loader = ({ visible }: LoaderProps) => {
 
   return (
     <div className="loader-overlay" role="status" aria-live="polite" aria-label="Loading">
-      <Scale className="loader-logo text-legal-gold" aria-hidden="true" />
+      <Scale className="loader-logo text-seal" aria-hidden="true" />
     </div>
   );
 };

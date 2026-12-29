@@ -2,16 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFieldArray } from 'react-hook-form';
-import { Briefcase, Calendar, Copy, CreditCard, Inbox, LayoutDashboard, Lock, LogOut, Mail, MapPin, Phone, Plus, Scale, Trash2, User } from 'lucide-react';
+import { Briefcase, Copy, Lock, Mail, MapPin, Phone, Plus, Trash2, User } from 'lucide-react';
 import { useGetProfileQuery, useUpdateProfileMutation } from '../api/apiSlice';
 import type { RootState } from '../store/store';
-import { logout, updateUser } from '../features/auth/authSlice';
-import { getUserDisplayName, getUserInitial } from '../features/auth/userDisplay';
-import MobileNav from '../components/MobileNav';
+import { updateUser } from '../features/auth/authSlice';
 import { useNotify } from '../notifications/NotificationProvider';
+import AppShell from '../components/AppShell';
 
 const whyClientConnectPointSchema = z.object({
   header: z.string().trim().min(1, 'Header is required'),
@@ -54,7 +53,6 @@ const profileSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 const ProfilePage = () => {
-  const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useSelector((state: RootState) => state.auth);
   const notify = useNotify();
@@ -134,11 +132,6 @@ const ProfilePage = () => {
     });
   }, [profile, reset]);
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login');
-  };
-
   const planType = (profile?.subscriptionState?.planType ?? user?.subscriptionState?.planType ?? 'Free').toLowerCase();
   const premiumOverride = profile?.subscriptionState?.premiumOverride ?? user?.subscriptionState?.premiumOverride;
   const isPaidUser = planType !== 'free' || premiumOverride === true;
@@ -174,7 +167,7 @@ const ProfilePage = () => {
         title: 'Profile Saved',
         message: 'Your profile has been updated.',
       });
-    } catch (err: unknown) {
+    } catch {
       notify({
         severity: 'error',
         title: 'Save Failed',
@@ -191,71 +184,9 @@ const ProfilePage = () => {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex max-w-full overflow-x-hidden">
-      <div className="w-64 bg-legal-dark text-white hidden md:flex flex-col">
-        <div className="p-6 flex items-center space-x-3">
-          <Scale className="h-8 w-8 text-legal-gold" />
-          <span className="text-xl font-bold tracking-tight">LegisTrack</span>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-2 mt-4">
-          <Link to="/dashboard" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <LayoutDashboard className="h-5 w-5" />
-            <span>Dashboard</span>
-          </Link>
-          <Link to="/cases" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Briefcase className="h-5 w-5" />
-            <span>My Cases</span>
-          </Link>
-          <Link to="/hearings" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Calendar className="h-5 w-5" />
-            <span>Hearings</span>
-          </Link>
-          <Link to="/leads" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Inbox className="h-5 w-5" />
-            <span>Leads</span>
-          </Link>
-          <Link to="/subscription" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <CreditCard className="h-5 w-5" />
-            <span>Subscription</span>
-          </Link>
-          <Link to="/profile" className="flex items-center space-x-3 bg-legal-corporate p-3 rounded-lg text-white">
-            <User className="h-5 w-5" />
-            <span>Profile</span>
-          </Link>
-        </nav>
-
-        <div className="p-4 border-t border-gray-800">
-          <button
-            onClick={handleLogout}
-            className="flex items-center space-x-3 p-3 w-full rounded-lg text-red-400 hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white shadow-sm min-h-16 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-gray-200">
-          <div className="flex items-center gap-3 min-w-0">
-            <MobileNav onLogout={handleLogout} />
-            <h1 className="text-lg sm:text-xl font-semibold text-legal-corporate min-w-0">Profile Settings</h1>
-          </div>
-          <div className="flex items-center gap-3 min-w-0 max-w-full">
-            <div className="text-right min-w-0">
-              <p className="text-sm font-medium text-gray-900">{getUserDisplayName(user)}</p>
-              <p className="text-xs text-gray-500">Professional Account</p>
-            </div>
-            <div className="h-10 w-10 rounded-full bg-legal-gold flex items-center justify-center text-legal-dark font-bold shrink-0">
-              {getUserInitial(user)}
-            </div>
-          </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 w-full max-w-full">
+    <AppShell title="Profile Settings" subtitle="Professional account">
           <div className="max-w-3xl mx-auto">
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 sm:p-8">
+            <div className="card p-6 sm:p-8">
               <div className="text-center sm:text-left mb-8">
                 <h2 className="text-2xl font-bold text-legal-corporate">Manage Your Profile</h2>
                 <p className="text-sm text-gray-500 mt-2">
@@ -609,9 +540,7 @@ const ProfilePage = () => {
               </form>
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+    </AppShell>
   );
 };
 

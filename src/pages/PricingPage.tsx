@@ -1,13 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import type { RootState } from '../store/store';
-import { logout } from '../features/auth/authSlice';
-import { getUserDisplayName, getUserInitial } from '../features/auth/userDisplay';
-import { Scale, LogOut, LayoutDashboard, Briefcase, Calendar, Inbox, User, CreditCard } from 'lucide-react';
-import MobileNav from '../components/MobileNav';
 import { useGetProfileQuery, useGetSubscriptionPlansQuery, type SubscriptionState } from '../api/apiSlice';
 import RazorpayCheckoutButton from '../components/RazorpayCheckoutButton';
+import AppShell from '../components/AppShell';
 
 type BillingFrequency = 'weekly' | 'monthly' | 'yearly';
 
@@ -35,6 +31,13 @@ const frequencyForPlan: Record<Plan['id'], BillingFrequency> = {
   'weekly-sprint': 'weekly',
   'professional-desk': 'monthly',
   'enterprise-firm': 'yearly',
+};
+
+const getRequestedPlan = (): Plan['id'] | null => {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const candidate = (params.get('planId') ?? window.localStorage.getItem('selectedSubscriptionPlanId') ?? '').trim();
+  return Object.hasOwn(frequencyForPlan, candidate) ? (candidate as Plan['id']) : null;
 };
 
 const formatINR = (value: number, decimals: 0 | 2) =>
@@ -102,8 +105,6 @@ const getPaidPlanFromState = (state?: SubscriptionState | null) => {
 };
 
 const PricingPage = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
   const { user } = useSelector((state: RootState) => state.auth);
   const { data: profileData } = useGetProfileQuery();
   const { data: subscriptionPlans } = useGetSubscriptionPlansQuery();
@@ -112,14 +113,20 @@ const PricingPage = () => {
   const paidPlan = getPaidPlanFromState(subscriptionState);
   const isSubscriptionActive = paidPlan !== null && new Date() < paidPlan.end;
   const isPaidUser = isSubscriptionActive;
+  const [requestedPlanId] = useState(getRequestedPlan);
 
   const [frequency, setFrequency] = useState<BillingFrequency>(() => {
+    if (requestedPlanId && !isSubscriptionActive) return frequencyForPlan[requestedPlanId];
     const stored = typeof window !== 'undefined' ? window.localStorage.getItem('billingFrequency') : null;
     if (stored === 'weekly' || stored === 'monthly' || stored === 'yearly') return stored;
     return 'monthly';
   });
   const [selectedPlanId, setSelectedPlanId] = useState<Plan['id'] | null>(null);
-  const [showPlans, setShowPlans] = useState(() => !isPaidUser);
+  const [requestDismissed, setRequestDismissed] = useState(false);
+  const [plansExpanded, setPlansExpanded] = useState(false);
+  const showPlans = !isPaidUser || plansExpanded;
+  const effectiveSelectedPlanId =
+    selectedPlanId ?? (requestedPlanId && !isSubscriptionActive && !requestDismissed ? requestedPlanId : null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -128,21 +135,10 @@ const PricingPage = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const planIdParam = params.get('planId');
-    const storedPlanId = window.localStorage.getItem('selectedSubscriptionPlanId');
-    const candidate = (planIdParam ?? storedPlanId ?? '').trim();
-    if (candidate === 'weekly-sprint' || candidate === 'professional-desk' || candidate === 'enterprise-firm') {
-      if (!isSubscriptionActive) {
-        openModal(candidate);
-      }
+    if (requestedPlanId) {
       window.localStorage.removeItem('selectedSubscriptionPlanId');
     }
-  }, [isSubscriptionActive]);
-
-  useEffect(() => {
-    setShowPlans(!isPaidUser);
-  }, [isPaidUser]);
+  }, [requestedPlanId]);
 
   const plans: Plan[] = useMemo(() => {
     const defaults: Plan[] = [
@@ -201,8 +197,8 @@ const PricingPage = () => {
   }, [subscriptionPlans]);
 
   const selectedPlan = useMemo(
-    () => plans.find((plan) => plan.id === selectedPlanId) ?? null,
-    [plans, selectedPlanId]
+    () => plans.find((plan) => plan.id === effectiveSelectedPlanId) ?? null,
+    [plans, effectiveSelectedPlanId]
   );
 
   const activeFrequencyMeta = frequencies.find((f) => f.key === frequency) ?? frequencies[1];
@@ -215,102 +211,18 @@ const PricingPage = () => {
     setFrequency(frequencyForPlan[planId]);
     setSelectedPlanId(planId);
   };
-  const closeModal = () => setSelectedPlanId(null);
+  const closeModal = () => {
+    setSelectedPlanId(null);
+    setRequestDismissed(true);
+  };
 
   const subtotal = selectedPlan ? pricingForPlan(selectedPlan) : 0;
   const gst = subtotal * taxRate;
   const total = subtotal + gst;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex max-w-full overflow-x-hidden">
-      <div className="w-64 bg-legal-dark text-white hidden md:flex flex-col">
-        <div className="p-6 flex items-center space-x-3">
-          <Scale className="h-8 w-8 text-legal-gold" />
-          <span className="text-xl font-bold tracking-tight">LegisTrack</span>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-2 mt-4">
-          <Link
-            to="/dashboard"
-            className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
-          >
-            <LayoutDashboard className="h-5 w-5" />
-            <span>Dashboard</span>
-          </Link>
-          <Link
-            to="/cases"
-            className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
-          >
-            <Briefcase className="h-5 w-5" />
-            <span>My Cases</span>
-          </Link>
-          <Link
-            to="/hearings"
-            className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
-          >
-            <Calendar className="h-5 w-5" />
-            <span>Hearings</span>
-          </Link>
-          <Link
-            to="/leads"
-            className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
-          >
-            <Inbox className="h-5 w-5" />
-            <span>Leads</span>
-          </Link>
-          <Link
-            to="/subscription"
-            className="flex items-center space-x-3 bg-legal-corporate p-3 rounded-lg text-white"
-          >
-            <CreditCard className="h-5 w-5" />
-            <span>Subscription</span>
-          </Link>
-          <Link
-            to="/profile"
-            className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
-          >
-            <User className="h-5 w-5" />
-            <span>Profile</span>
-          </Link>
-        </nav>
-
-        <div className="p-4 border-t border-gray-800">
-          <button
-            onClick={() => {
-              dispatch(logout());
-              navigate('/login');
-            }}
-            className="flex items-center space-x-3 p-3 w-full rounded-lg text-red-400 hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white shadow-sm min-h-16 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-gray-200">
-          <div className="flex items-center gap-3 min-w-0">
-            <MobileNav
-              onLogout={() => {
-                dispatch(logout());
-                navigate('/login');
-              }}
-            />
-            <h1 className="text-lg sm:text-xl font-semibold text-legal-corporate min-w-0">Subscription</h1>
-          </div>
-          <div className="flex items-center gap-3 min-w-0 max-w-full">
-            <div className="text-right min-w-0">
-              <p className="text-sm font-medium text-gray-900">{getUserDisplayName(user)}</p>
-              <p className="text-xs text-gray-500">Professional Account</p>
-            </div>
-            <div className="h-10 w-10 rounded-full bg-legal-gold flex items-center justify-center text-legal-dark font-bold shrink-0">
-              {getUserInitial(user)}
-            </div>
-          </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 w-full max-w-full">
+    <>
+      <AppShell title="Subscription" subtitle="Plans & pricing">
           <div className="mx-auto w-full max-w-6xl">
             <div className="rounded-3xl bg-white p-6 shadow-sm border border-gray-100">
               <h2 className="text-xl font-extrabold text-legal-corporate">Plans & Pricing</h2>
@@ -335,7 +247,7 @@ const PricingPage = () => {
                   <button
                     type="button"
                     className="inline-flex items-center justify-center rounded-2xl border border-gray-200 bg-white px-5 py-3 text-sm font-bold text-legal-corporate hover:bg-gray-50"
-                    onClick={() => setShowPlans(true)}
+                    onClick={() => setPlansExpanded(true)}
                   >
                     See Plans
                   </button>
@@ -452,7 +364,7 @@ const PricingPage = () => {
                     <button
                       type="button"
                       className="text-sm font-semibold text-legal-corporate hover:underline"
-                      onClick={() => setShowPlans(false)}
+                      onClick={() => setPlansExpanded(false)}
                     >
                       Hide Plans
                     </button>
@@ -461,8 +373,7 @@ const PricingPage = () => {
               </div>
             )}
           </div>
-        </main>
-      </div>
+      </AppShell>
 
       {selectedPlan && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/40 p-4 lg:items-center">
@@ -561,7 +472,7 @@ const PricingPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 };
 

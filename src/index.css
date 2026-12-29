@@ -1,6 +1,23 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4', 'Newsreader', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-panel: #f1f5f9;
+  --color-hairline: #e2e8f0;
+  --color-edge: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-ink-soft: #334155;
+  --color-ink-mute: #64748b;
+  --color-brand: #1e3a5f;
+  --color-brand-strong: #162c49;
+  --color-seal: #9a6b2f;
+
+  /* Keep aliases for public pages that have not moved to the new tokens yet. */
   --color-legal-dark: #1a202c;
   --color-legal-gold: #d4af37;
   --color-legal-corporate: #2c3e50;
@@ -34,7 +51,83 @@ textarea {
 }
 
 body {
-  @apply bg-gray-50 text-gray-900;
+  @apply bg-canvas text-ink font-sans antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@layer components {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reading {
+    max-width: 72ch;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .card {
+    @apply rounded-xl border border-hairline bg-surface;
+  }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-strong;
+  }
+
+  .btn-ghost {
+    @apply border border-hairline bg-surface text-ink-soft hover:bg-panel;
+  }
+
+  .input {
+    @apply min-h-11 w-full rounded-lg border border-edge bg-surface px-3 py-2 text-base text-ink placeholder:text-ink-mute focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20;
+  }
+
+  .badge {
+    @apply inline-flex min-h-6 items-center gap-1 rounded border px-2 py-1 text-xs font-medium leading-none;
+  }
+
+  .badge-active,
+  .badge-converted,
+  .badge-paid {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-800;
+  }
+
+  .badge-closed,
+  .badge-lost,
+  .badge-urgent {
+    @apply border-red-200 bg-red-50 text-red-800;
+  }
+
+  .badge-upcoming,
+  .badge-scheduled {
+    @apply border-indigo-200 bg-indigo-50 text-indigo-800;
+  }
+
+  .badge-outstanding,
+  .badge-contacted {
+    @apply border-amber-200 bg-amber-50 text-amber-800;
+  }
+
+  .badge-new {
+    @apply border-slate-300 bg-slate-100 text-slate-700;
+  }
 }
 
 .loader-overlay {

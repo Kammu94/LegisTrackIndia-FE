@@ -1,21 +1,20 @@
 import { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useGetCaseByIdQuery, useAddHearingMutation, useAddPaymentRecordMutation, useToggleCaseStatusMutation, useUpdateHearingMutation, useDeleteCaseMutation, useUpdatePaymentInfoMutation, useLazyGetPaymentHistoryLogsQuery } from '../api/caseApi';
 import type { HearingDto, PaymentRecordDto, PaymentHistoryLogDto } from '../api/caseApi';
-import { Scale, Pencil, Calendar, MapPin, User, ArrowLeft, Plus, History, CheckCircle, Archive, Info, Inbox, LogOut, LayoutDashboard, Briefcase, CreditCard, Clock } from 'lucide-react';
-import { useDispatch, useSelector } from 'react-redux';
-import type { RootState } from '../store/store';
+import { Scale, Pencil, Calendar, MapPin, User, ArrowLeft, Plus, History, CheckCircle, Archive, Info, CreditCard, Clock } from 'lucide-react';
+import { useDispatch } from 'react-redux';
 import { logout } from '../features/auth/authSlice';
 import dayjs from 'dayjs';
-import MobileNav from '../components/MobileNav';
-import { getUserDisplayName, getUserInitial } from '../features/auth/userDisplay';
 import { useNotify } from '../notifications/NotificationProvider';
+import AppShell from '../components/AppShell';
+import StatusBadge from '../components/StatusBadge';
+import { caseStatusMeta } from '../components/statusMeta';
 
 const CaseDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { user } = useSelector((state: RootState) => state.auth);
   const notify = useNotify();
   
   const caseId = id ? Number(id) : NaN;
@@ -40,11 +39,6 @@ const CaseDetails = () => {
   const [showPaymentHistory, setShowPaymentHistory] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [hearingToEdit, setHearingToEdit] = useState<HearingDto | null>(null);
-
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login');
-  };
 
   const handleDelete = async () => {
     if (!caseData) return;
@@ -123,73 +117,17 @@ const CaseDetails = () => {
   const totalPages = Math.max(1, Math.ceil(hearingsTotalCount / pageSize));
 
   return (
-    <div className="min-h-screen bg-gray-50 flex overflow-x-hidden">
-      {/* Sidebar */}
-      <div className="w-64 bg-legal-dark text-white hidden md:flex flex-col">
-        <div className="p-6 flex items-center space-x-3">
-          <Scale className="h-8 w-8 text-legal-gold" />
-          <span className="text-xl font-bold tracking-tight">LegisTrack</span>
-        </div>
-        
-        <nav className="flex-1 px-4 space-y-2 mt-4">
-          <Link to="/dashboard" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <LayoutDashboard className="h-5 w-5" />
-            <span>Dashboard</span>
-          </Link>
-          <Link to="/cases" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Briefcase className="h-5 w-5" />
-            <span>My Cases</span>
-          </Link>
-          <Link to="/hearings" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Calendar className="h-5 w-5" />
-            <span>Hearings</span>
-          </Link>
-          <Link to="/leads" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Inbox className="h-5 w-5" />
-            <span>Leads</span>
-          </Link>
-          <Link to="/subscription" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <CreditCard className="h-5 w-5" />
-            <span>Subscription</span>
-          </Link>
-          <Link to="/profile" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <User className="h-5 w-5" />
-            <span>Profile</span>
-          </Link>
-        </nav>
-
-        <div className="p-4 border-t border-gray-800">
-          <button 
-            onClick={handleLogout}
-            className="flex items-center space-x-3 p-3 w-full rounded-lg text-red-400 hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white shadow-sm h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b border-gray-200">
-          <div className="flex items-center space-x-3 min-w-0">
-            <MobileNav onLogout={handleLogout} />
-            <button onClick={() => navigate('/cases')} className="p-2 hover:bg-gray-100 rounded-full text-gray-500 transition-colors">
-              <ArrowLeft className="h-5 w-5" />
-            </button>
-            <h1 className="text-lg sm:text-xl font-semibold text-legal-corporate truncate">Case Overview</h1>
-          </div>
-          <div className="flex items-center space-x-3 min-w-0">
-            <div className="text-right hidden sm:block min-w-0">
-              <p className="text-sm font-medium text-gray-900">{getUserDisplayName(user)}</p>
-              <p className="text-xs text-gray-500">Professional Account</p>
-            </div>
-            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-legal-gold flex items-center justify-center text-legal-dark font-bold shrink-0">
-              {getUserInitial(user)}
-            </div>
-          </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full min-w-0">
+    <AppShell
+      title="Case Overview"
+      subtitle={caseData.caseNumber}
+      actions={
+        <button type="button" onClick={() => navigate('/cases')} className="btn btn-ghost">
+          <ArrowLeft className="h-4 w-4" />
+          <span className="hidden sm:inline">Back</span>
+        </button>
+      }
+    >
+        <div className="mx-auto w-full max-w-6xl min-w-0">
           {/* Summary Card */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             <div className="md:col-span-2 bg-gradient-to-br from-legal-dark to-legal-corporate p-8 rounded-3xl text-white shadow-xl relative overflow-hidden">
@@ -209,7 +147,7 @@ const CaseDetails = () => {
                       </button>
                     </div>
                   </div>
-                  <button 
+                  <button
                     onClick={handleToggleStatus}
                     className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border shrink-0 self-start ${
                       caseData.status === 0 
@@ -217,7 +155,9 @@ const CaseDetails = () => {
                         : 'border-gray-400/30 bg-gray-400/10 text-gray-400 hover:bg-gray-400/20'
                     }`}
                   >
-                    {caseData.status === 0 ? 'STATUS: ACTIVE' : 'STATUS: CLOSED'}
+                    <StatusBadge variant={caseStatusMeta(caseData.status).variant}>
+                      {caseStatusMeta(caseData.status).label}
+                    </StatusBadge>
                   </button>
                 </div>
                 
@@ -525,8 +465,7 @@ const CaseDetails = () => {
               </table>
             </div>
           </div>
-        </main>
-      </div>
+        </div>
 
       {/* Add Hearing Modal */}
       {showAddHearing && (
@@ -664,7 +603,7 @@ const CaseDetails = () => {
           onClose={() => setShowPaymentHistory(false)}
         />
       )}
-    </div>
+    </AppShell>
   );
 };
 

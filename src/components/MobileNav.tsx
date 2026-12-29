@@ -6,6 +6,10 @@ type MobileNavProps = {
   onLogout: () => void;
 };
 
+type MobileNavDrawerProps = MobileNavProps & {
+  pathname: string;
+};
+
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/cases', label: 'My Cases', icon: Briefcase },
@@ -16,13 +20,13 @@ const navItems = [
 ];
 
 const MobileNav = ({ onLogout }: MobileNavProps) => {
-  const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
-  const drawerId = useId();
+  return <MobileNavDrawer key={location.pathname} pathname={location.pathname} onLogout={onLogout} />;
+};
 
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
+const MobileNavDrawer = ({ onLogout, pathname }: MobileNavDrawerProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const drawerId = useId();
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -49,7 +53,7 @@ const MobileNav = ({ onLogout }: MobileNavProps) => {
     <>
       <button
         type="button"
-        className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 text-legal-corporate hover:bg-gray-100 transition-colors"
+        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg border border-hairline text-ink-soft transition-colors hover:bg-panel"
         aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
         aria-expanded={isOpen}
         aria-controls={drawerId}
@@ -69,17 +73,17 @@ const MobileNav = ({ onLogout }: MobileNavProps) => {
 
           <aside
             id={drawerId}
-            className="relative h-full w-72 max-w-[85vw] bg-legal-dark text-white shadow-2xl flex flex-col"
+            className="relative h-full w-72 max-w-[85vw] bg-brand text-white shadow-xl flex flex-col"
             aria-label="Mobile navigation"
           >
             <div className="flex items-center justify-between p-6 border-b border-white/10">
               <div className="flex items-center gap-3">
-                <Scale className="h-8 w-8 text-legal-gold shrink-0" />
+                <Scale className="h-8 w-8 text-seal shrink-0" />
                 <span className="text-xl font-bold tracking-tight">LegisTrack</span>
               </div>
               <button
                 type="button"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-300 hover:bg-white/10 hover:text-white transition-colors"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white"
                 aria-label="Close navigation menu"
                 onClick={closeMenu}
               >
@@ -90,15 +94,15 @@ const MobileNav = ({ onLogout }: MobileNavProps) => {
             <nav className="flex-1 px-4 py-6 space-y-2">
               {navItems.map(({ to, label, icon: Icon }) => {
                 const isActive =
-                  to === '/cases'
-                    ? location.pathname === '/cases' || location.pathname.startsWith('/cases/')
+                    to === '/cases'
+                    ? pathname === '/cases' || pathname.startsWith('/cases/')
                     : to === '/leads'
-                      ? location.pathname === '/leads' || location.pathname.startsWith('/leads/')
+                      ? pathname === '/leads' || pathname.startsWith('/leads/')
                     : to === '/subscription'
-                      ? location.pathname === '/subscription'
+                      ? pathname === '/subscription'
                     : to === '/profile'
-                      ? location.pathname === '/profile'
-                    : location.pathname === to;
+                      ? pathname === '/profile'
+                    : pathname === to;
 
                 return (
                   <Link
@@ -106,8 +110,8 @@ const MobileNav = ({ onLogout }: MobileNavProps) => {
                     to={to}
                     className={`flex items-center gap-3 rounded-lg p-3 transition-colors ${
                       isActive
-                        ? 'bg-legal-corporate text-white'
-                        : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                        ? 'bg-white/15 text-white'
+                        : 'text-white/75 hover:bg-white/10 hover:text-white'
                     }`}
                     onClick={closeMenu}
                   >
@@ -125,7 +129,7 @@ const MobileNav = ({ onLogout }: MobileNavProps) => {
                   closeMenu();
                   onLogout();
                 }}
-                className="flex w-full items-center gap-3 rounded-lg p-3 text-red-400 hover:bg-red-900/20 transition-colors"
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg p-3 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-5 w-5 shrink-0" />
                 <span>Logout</span>

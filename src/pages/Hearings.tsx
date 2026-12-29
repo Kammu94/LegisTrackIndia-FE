@@ -1,13 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useGetHearingsQuery, type HearingListDto } from '../api/caseApi';
-import { Scale, Calendar, MapPin, Search, Filter, ArrowRight, LayoutDashboard, Briefcase, Inbox, LogOut, User, ChevronDown, CreditCard } from 'lucide-react';
-import { useDispatch, useSelector } from 'react-redux';
-import type { RootState } from '../store/store';
-import { logout } from '../features/auth/authSlice';
+import { MapPin, Search, Filter, ArrowRight, ChevronDown } from 'lucide-react';
 import dayjs from 'dayjs';
-import MobileNav from '../components/MobileNav';
-import { getUserDisplayName, getUserInitial } from '../features/auth/userDisplay';
+import AppShell from '../components/AppShell';
 
 type HearingFilters = {
   caseSearch: string;
@@ -59,8 +55,6 @@ const groupHearingsByDay = (hearings: HearingListDto[]): DailyHearingGroup[] => 
 
 const Hearings = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const { user } = useSelector((state: RootState) => state.auth);
 
   const [selectedYear, setSelectedYear] = useState(currentYear);
   const [expandedMonthIndex, setExpandedMonthIndex] = useState(currentDate.month());
@@ -102,113 +96,40 @@ const Hearings = () => {
   );
 
   const selectedMonth = monthlyGroups[expandedMonthIndex];
-  const selectedMonthGroups = selectedMonth?.dailyGroups ?? [];
   const totalHearings = hearings?.length ?? 0;
   const todayHearingsCount =
     hearings?.filter((hearing) => dayjs(hearing.hearingDate).isSame(currentDate, 'day')).length ?? 0;
-
-  useEffect(() => {
-    if (selectedYear !== currentYear || expandedMonthIndex !== currentDate.month()) {
-      return;
-    }
-
-    if (selectedMonthGroups.some((group) => group.dateKey === todayKey)) {
-      setExpandedDayKeys((current) => ({ ...current, [todayKey]: true }));
-    }
-  }, [selectedMonthGroups, expandedMonthIndex, selectedYear]);
-
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login');
-  };
+  const shouldExpandToday =
+    selectedYear === currentYear && expandedMonthIndex === currentDate.month();
 
   const toggleDay = (dateKey: string) => {
     setExpandedDayKeys((current) => ({
       ...current,
-      [dateKey]: !current[dateKey],
+      [dateKey]: !(current[dateKey] ?? (shouldExpandToday && dateKey === todayKey)),
     }));
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex max-w-full overflow-x-hidden">
-      <div className="w-64 bg-legal-dark text-white hidden md:flex flex-col">
-        <div className="p-6 flex items-center space-x-3">
-          <Scale className="h-8 w-8 text-legal-gold" />
-          <span className="text-xl font-bold tracking-tight">LegisTrack</span>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-2 mt-4">
-          <Link to="/dashboard" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <LayoutDashboard className="h-5 w-5" />
-            <span>Dashboard</span>
-          </Link>
-          <Link to="/cases" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Briefcase className="h-5 w-5" />
-            <span>My Cases</span>
-          </Link>
-          <Link to="/hearings" className="flex items-center space-x-3 bg-legal-corporate p-3 rounded-lg text-white">
-            <Calendar className="h-5 w-5" />
-            <span>Hearings</span>
-          </Link>
-          <Link to="/leads" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Inbox className="h-5 w-5" />
-            <span>Leads</span>
-          </Link>
-          <Link to="/subscription" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <CreditCard className="h-5 w-5" />
-            <span>Subscription</span>
-          </Link>
-          <Link to="/profile" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <User className="h-5 w-5" />
-            <span>Profile</span>
-          </Link>
-        </nav>
-
-        <div className="p-4 border-t border-gray-800">
-          <button onClick={handleLogout} className="flex items-center space-x-3 p-3 w-full rounded-lg text-red-400 hover:bg-red-900/20 transition-colors">
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white shadow-sm min-h-16 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-gray-200">
-          <div className="flex items-center gap-3 min-w-0">
-            <MobileNav onLogout={handleLogout} />
-            <h1 className="text-lg sm:text-xl font-semibold text-legal-corporate min-w-0">Global Hearings</h1>
-          </div>
-          <div className="flex items-center gap-3 min-w-0 max-w-full">
-            <div className="text-right min-w-0">
-              <p className="text-sm font-medium text-gray-900">{getUserDisplayName(user)}</p>
-              <p className="text-xs text-gray-500">Professional Account</p>
-            </div>
-            <div className="h-10 w-10 rounded-full bg-legal-gold flex items-center justify-center text-legal-dark font-bold shrink-0">
-              {getUserInitial(user)}
-            </div>
-          </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 w-full max-w-full">
+    <AppShell title="Global Hearings" subtitle="Court diary">
           {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-600 rounded-xl flex items-center">
+            <div className="mb-6 flex items-center rounded-lg border border-red-200 bg-red-50 p-4 text-red-700">
               <span className="font-bold mr-2">Error:</span> Failed to load hearings. Please try again later.
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 mb-8">
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="text-gray-500 text-sm font-medium">Yearly Hearings</h3>
-              <p className="text-3xl font-bold text-legal-corporate mt-2">{totalHearings}</p>
+          <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="card p-5 sm:p-6">
+              <h3 className="text-sm font-medium text-ink-mute">Yearly Hearings</h3>
+              <p className="tnum mt-3 text-3xl font-semibold text-ink">{totalHearings}</p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="text-gray-500 text-sm font-medium">Today&apos;s Hearings</h3>
-              <p className="text-3xl font-bold text-legal-gold mt-2">{todayHearingsCount}</p>
+            <div className="card p-5 sm:p-6">
+              <h3 className="text-sm font-medium text-ink-mute">Today&apos;s Hearings</h3>
+              <p className="tnum mt-3 text-3xl font-semibold text-ink">{todayHearingsCount}</p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-              <h3 className="text-gray-500 text-sm font-medium">Active Month</h3>
-              <p className="text-xl font-bold text-gray-900 mt-2">{selectedMonth?.monthName} {selectedYear}</p>
-              <p className="mt-2 text-sm text-gray-500">
+            <div className="card p-5 sm:col-span-2 sm:p-6 lg:col-span-1">
+              <h3 className="text-sm font-medium text-ink-mute">Active Month</h3>
+              <p className="mt-3 text-xl font-semibold text-ink">{selectedMonth?.monthName} {selectedYear}</p>
+              <p className="mt-2 text-sm text-ink-mute">
                 {selectedMonth?.hearingCount ?? 0} hearing{selectedMonth?.hearingCount === 1 ? '' : 's'} scheduled
               </p>
             </div>
@@ -334,7 +255,9 @@ const Hearings = () => {
                         ) : (
                           <div className="space-y-3">
                             {month.dailyGroups.map((group) => {
-                              const isExpanded = Boolean(expandedDayKeys[group.dateKey]);
+                              const isExpanded =
+                                expandedDayKeys[group.dateKey] ??
+                                (shouldExpandToday && group.dateKey === todayKey);
 
                               return (
                                 <div key={group.dateKey} className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
@@ -431,9 +354,7 @@ const Hearings = () => {
               })}
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+    </AppShell>
   );
 };
 

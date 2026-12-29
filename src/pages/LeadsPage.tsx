@@ -1,13 +1,12 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Briefcase, Calendar, CreditCard, Inbox, LayoutDashboard, Lock, LogOut, Scale, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Inbox, Lock } from 'lucide-react';
 import dayjs from 'dayjs';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { LeadStatus, useGetMyLeadsQuery, type Lead } from '../api/apiSlice';
 import type { RootState } from '../store/store';
-import { logout } from '../features/auth/authSlice';
-import { getUserDisplayName, getUserInitial } from '../features/auth/userDisplay';
-import MobileNav from '../components/MobileNav';
-import { getLeadStatusMeta } from '../components/StatusProgressBar';
+import AppShell from '../components/AppShell';
+import StatusBadge from '../components/StatusBadge';
+import { leadStatusMeta } from '../components/statusMeta';
 
 const sortLeads = (items: Lead[]) =>
   [...items].sort((left, right) => {
@@ -19,8 +18,6 @@ const sortLeads = (items: Lead[]) =>
   });
 
 const LeadsPage = () => {
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
   const { user } = useSelector((state: RootState) => state.auth);
   const { data: leads, isLoading, error } = useGetMyLeadsQuery();
   const isPaidUser =
@@ -36,11 +33,6 @@ const LeadsPage = () => {
   })();
   const showSubscriptionGate = !isPaidUser || isPlanExpiredError;
 
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/login');
-  };
-
   const sortedLeads = sortLeads(leads ?? []);
   const totalLeads = sortedLeads.length;
   const newLeadsCount = sortedLeads.filter((lead) => lead.status === LeadStatus.New).length;
@@ -49,79 +41,17 @@ const LeadsPage = () => {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen bg-gray-50 flex max-w-full overflow-x-hidden">
-      <div className="w-64 bg-legal-dark text-white hidden md:flex flex-col">
-        <div className="p-6 flex items-center space-x-3">
-          <Scale className="h-8 w-8 text-legal-gold" />
-          <span className="text-xl font-bold tracking-tight">LegisTrack</span>
-        </div>
-
-        <nav className="flex-1 px-4 space-y-2 mt-4">
-          <Link to="/dashboard" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <LayoutDashboard className="h-5 w-5" />
-            <span>Dashboard</span>
-          </Link>
-          <Link to="/cases" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Briefcase className="h-5 w-5" />
-            <span>My Cases</span>
-          </Link>
-          <Link to="/hearings" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <Calendar className="h-5 w-5" />
-            <span>Hearings</span>
-          </Link>
-          <Link to="/leads" className="flex items-center space-x-3 bg-legal-corporate p-3 rounded-lg text-white">
-            <Inbox className="h-5 w-5" />
-            <span>Leads</span>
-          </Link>
-          <Link to="/subscription" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <CreditCard className="h-5 w-5" />
-            <span>Subscription</span>
-          </Link>
-          <Link to="/profile" className="flex items-center space-x-3 p-3 rounded-lg text-gray-300 hover:bg-gray-800 hover:text-white transition-colors">
-            <User className="h-5 w-5" />
-            <span>Profile</span>
-          </Link>
-        </nav>
-
-        <div className="p-4 border-t border-gray-800">
-          <button
-            onClick={handleLogout}
-            className="flex items-center space-x-3 p-3 w-full rounded-lg text-red-400 hover:bg-red-900/20 transition-colors"
-          >
-            <LogOut className="h-5 w-5" />
-            <span>Logout</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="bg-white shadow-sm min-h-16 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 py-3 border-b border-gray-200">
-          <div className="flex items-center gap-3 min-w-0">
-            <MobileNav onLogout={handleLogout} />
-            <h1 className="text-lg sm:text-xl font-semibold text-legal-corporate min-w-0">Incoming Leads</h1>
-          </div>
-          <div className="flex items-center gap-3 min-w-0 max-w-full">
-            <div className="text-right min-w-0">
-              <p className="text-sm font-medium text-gray-900">{getUserDisplayName(user)}</p>
-              <p className="text-xs text-gray-500">Professional Account</p>
-            </div>
-            <div className="h-10 w-10 rounded-full bg-legal-gold flex items-center justify-center text-legal-dark font-bold shrink-0">
-              {getUserInitial(user)}
-            </div>
-          </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 w-full max-w-full">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+    <AppShell title="Incoming Leads" subtitle="Consultation requests">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="card p-5 sm:p-6">
               <h3 className="text-gray-500 text-sm font-medium">Total Leads</h3>
-              <p className="text-3xl font-bold text-legal-corporate mt-2">{totalLeads}</p>
+              <p className="tnum mt-3 text-3xl font-semibold text-ink">{totalLeads}</p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="card p-5 sm:p-6">
               <h3 className="text-gray-500 text-sm font-medium">New Leads</h3>
-              <p className="text-3xl font-bold text-blue-600 mt-2">{newLeadsCount}</p>
+              <p className="tnum mt-3 text-3xl font-semibold text-ink">{newLeadsCount}</p>
             </div>
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+            <div className="card p-5 sm:p-6">
               <h3 className="text-gray-500 text-sm font-medium">Latest Submission</h3>
               <p className="text-sm font-semibold text-gray-900 mt-3">
                 {latestLeadAt ? dayjs(latestLeadAt).format('DD MMM YYYY, hh:mm A') : 'No leads yet'}
@@ -154,7 +84,7 @@ const LeadsPage = () => {
                   <>
                     <div className="space-y-4 md:hidden">
                       {sortedLeads.map((lead) => {
-                        const statusMeta = getLeadStatusMeta(lead.status);
+                        const statusMeta = leadStatusMeta(lead.status);
 
                         return (
                           <Link
@@ -169,11 +99,9 @@ const LeadsPage = () => {
                                   {dayjs(lead.submittedAtUtc).format('DD MMM YYYY, hh:mm A')}
                                 </p>
                               </div>
-                              <span
-                                className={`rounded-full border px-3 py-1 text-[11px] font-semibold ${statusMeta.colorClass}`}
-                              >
+                              <StatusBadge variant={statusMeta.variant}>
                                 {statusMeta.label}
-                              </span>
+                              </StatusBadge>
                             </div>
                             <p className="mt-3 text-sm text-gray-700 break-words">{lead.message}</p>
                             <div className="mt-4 flex items-center justify-between gap-3">
@@ -213,7 +141,7 @@ const LeadsPage = () => {
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                           {sortedLeads.map((lead) => {
-                            const statusMeta = getLeadStatusMeta(lead.status);
+                            const statusMeta = leadStatusMeta(lead.status);
 
                             return (
                               <tr key={lead.id} className="hover:bg-gray-50 transition-colors align-top">
@@ -224,11 +152,9 @@ const LeadsPage = () => {
                                 </td>
                                 <td className="px-6 py-4 text-sm text-gray-900">{lead.matterType}</td>
                                 <td className="px-6 py-4">
-                                  <span
-                                    className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${statusMeta.colorClass}`}
-                                  >
+                                  <StatusBadge variant={statusMeta.variant}>
                                     {statusMeta.label}
-                                  </span>
+                                  </StatusBadge>
                                 </td>
                                 <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                                   {dayjs(lead.submittedAtUtc).format('DD MMM YYYY, hh:mm A')}
@@ -254,7 +180,7 @@ const LeadsPage = () => {
 
               {showSubscriptionGate && (
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="mx-auto w-full max-w-md rounded-3xl border border-gray-100 bg-white/95 p-6 text-center shadow-lg backdrop-blur">
+                  <div className="mx-auto w-full max-w-md rounded-xl border border-hairline bg-surface p-6 text-center shadow-md">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-700">
                       <Lock className="h-6 w-6" />
                     </div>
@@ -268,7 +194,7 @@ const LeadsPage = () => {
                     </p>
                     <Link
                       to="/subscription"
-                      className="mt-5 inline-flex items-center justify-center rounded-2xl bg-[#003366] px-5 py-3 text-sm font-bold text-white hover:opacity-95"
+                      className="btn btn-primary mt-5"
                     >
                       {isPlanExpiredError ? 'Renew' : 'Subscribe'}
                     </Link>
@@ -277,9 +203,7 @@ const LeadsPage = () => {
               )}
             </div>
           )}
-        </main>
-      </div>
-    </div>
+    </AppShell>
   );
 };
 
